@@ -1,0 +1,22 @@
+{
+  "name": "agent-toolbox",
+  "version": "0.1.0",
+  "description": "Небольшие утилиты для домашней инфраструктуры: Proxmox, Bambu, аудит сайтов",
+  "private": true,
+  "bin": {
+    "cluster-check": "tools/cluster-check.js",
+    "site-audit": "tools/site-audit.js",
+    "put-file": "tools/put-file.js",
+    "audit-tools": "tools/audit-tools.js",
+    "eta": "tools/eta.js"
+  },
+  "scripts": {
+    "check:cluster": "node tools/cluster-check.js",
+    "audit:site": "node tools/site-audit.js"
+  },
+  "dependencies": {
+    "ssh2": "^1.16.0"
+  },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}
