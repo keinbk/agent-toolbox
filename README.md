@@ -114,6 +114,10 @@ Prometheus собирает метрики с `node_exporter` на трёх уз
 температуры CPU и NVMe с порогами. Именно так и обнаружилось, что узел
 «неизвестен» в панели из-за упавшего `pvestatd`.
 
+## Примеры
+
+Папка `examples/` — реальные отчёты инструментов: [cluster-check](examples/cluster-check.md) и [site-audit](examples/site-audit.md). Адреса и домены в них заменены на условные.
+
 ## Установка
 
 ```bash

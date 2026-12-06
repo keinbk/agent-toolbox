@@ -110,6 +110,10 @@ Prometheus scrapes `node_exporter` on three nodes, Grafana plots CPU and NVMe
 temperatures with thresholds. This is how the “unknown node” case above was
 found: the graph showed a flat line where data should have been.
 
+## Examples
+
+See `examples/` for real tool output: [cluster-check](examples/cluster-check.md) and [site-audit](examples/site-audit.md). Addresses and domains are replaced with placeholders.
+
 ## Install
 
 ```bash

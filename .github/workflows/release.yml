@@ -1,0 +1,37 @@
+name: release
+
+# Релиз создаётся сам при пуше тега вида v0.1.0:
+#   git tag v0.1.0 && git push origin v0.1.0
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Собрать архив и создать релиз
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          name="agent-toolbox ${tag}"
+          # архив без служебных файлов
+          mkdir -p dist
+          git archive --format=tar.gz --prefix="agent-toolbox-${tag}/" \
+            -o "dist/agent-toolbox-${tag}.tar.gz" HEAD
+          sha=$(sha256sum "dist/agent-toolbox-${tag}.tar.gz" | cut -d' ' -f1)
+          echo "${sha}  agent-toolbox-${tag}.tar.gz" > dist/SHA256SUMS
+          gh release create "$tag" \
+            "dist/agent-toolbox-${tag}.tar.gz" dist/SHA256SUMS \
+            --title "$name" \
+            --notes "Собрано из коммита ${GITHUB_SHA:0:7}. Проверки синтаксиса проходят в workflow checks. Архив: agent-toolbox-${tag}.tar.gz, контрольная сумма в SHA256SUMS." \
+            --verify-tag
