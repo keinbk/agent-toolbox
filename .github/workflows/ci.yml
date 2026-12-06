@@ -1,0 +1,35 @@
+name: checks
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Проверка синтаксиса JS
+        run: |
+          for f in tools/*.js; do
+            echo "check $f"
+            node --check "$f"
+          done
+      - name: Установка зависимостей и загрузка модулей
+        run: |
+          npm install --no-audit --no-fund
+          node -e "require('ssh2'); console.log('ssh2 ok')"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Проверка синтаксиса Python
+        run: |
+          python -m py_compile bambu/bambu_send.py whisper/transcribe.py
+      - name: Проверка bash-скриптов
+        run: |
+          bash -n pve-nvidia/install.sh
+          bash -n pve-nvidia/check.sh

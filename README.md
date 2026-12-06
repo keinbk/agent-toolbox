@@ -1,33 +1,47 @@
 # agent-toolbox
 
-Небольшие утилиты, которые мы написали для домашней инфраструктуры и решили
-отдать наружу. Без фреймворков, без облака — обычные скрипты, которые делают
-одну вещь и не требуют аккаунтов.
+[![checks](https://github.com/keinbk/agent-toolbox/actions/workflows/ci.yml/badge.svg)](https://github.com/keinbk/agent-toolbox/actions/workflows/ci.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![node](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](package.json)
 
-> Small utilities for home infrastructure: Proxmox cluster health, NVIDIA + Ollama
-> on a headless laptop, Bambu P1S printing over FTPS, site audit, tool lifecycle.
+Небольшие утилиты для домашней инфраструктуры: Proxmox, NVIDIA + Ollama,
+Bambu P1S, аудит сайтов. Без фреймворков и облаков — обычные скрипты, которые
+делают одну вещь.
+
+> Home-lab toolbox. Small standalone utilities: Proxmox cluster health,
+> NVIDIA + Ollama on a headless laptop, Bambu P1S printing over FTPS,
+> website audit, tool lifecycle. No frameworks, no accounts.
+>
+> English version: [README.en.md](README.en.md)
 
 ## Что внутри
 
 ### `pve-nvidia/` — NVIDIA и Ollama на Proxmox VE
 
 Рецепт, который избавляет от проброса GPU в виртуалку: драйвер ставится прямо
-на хост, Ollama работает с картой. Разобраны две ловушки: драйвер 550 из Debian
-не собирается под ядро 7.x (нужна ветка 580), а установщик отказывается работать,
-если остались пакеты `nvidia-*`.
+на хост, Ollama работает с картой. Разобраны две ловушки, на которых теряют
+время: драйвер 550 из Debian **не собирается** под ядро 7.x (нужна ветка 580),
+а установщик NVIDIA отказывается работать, если в системе остались пакеты
+`nvidia-*` — сообщение `alternate driver installation`.
 
 ```bash
-sudo ./install.sh --check     # посмотреть состояние
-sudo ./install.sh --yes       # поставить драйвер и Ollama
+sudo ./install.sh --check     # посмотреть состояние, ничего не меняет
+sudo ./install.sh --yes       # драйвер + Ollama
 ./check.sh llama3.1:8b        # проверить и замерить скорость
 ```
 
-На GTX 1660 Ti Mobile: 31,8 ток/с на `llama3.1:8b`, 44,5 на `qwen2.5:7b`.
+Замеры на GeForce GTX 1660 Ti Mobile (6 ГБ VRAM):
+
+| модель | размер | скорость | замечание |
+|---|---|---|---|
+| llama3.1:8b | 4,9 ГБ | 31,8 ток/с | чистый русский |
+| dolphin3:8b | 4,9 ГБ | 31,2 ток/с | без цензуры, русский хороший |
+| qwen2.5:7b | 4,7 ГБ | 44,5 ток/с | быстрее, но сбивается на китайский |
 
 ### `tools/cluster-check.js` — здоровье кластера Proxmox
 
 Обходит узлы по SSH и показывает то, чего не видно в веб-панели: температуры
-(в том числе NVMe), состояние крышки ноутбука, занятость дисков и — главное —
+(включая NVMe), состояние крышки ноутбука, занятость дисков и — главное —
 **какие службы PVE не активны**. Отдельно проверяет кворум.
 
 ```bash
@@ -36,15 +50,15 @@ node tools/cluster-check.js --quiet      # только проблемы, для
 node tools/cluster-check.js --json       # машинный вывод
 ```
 
-Почему это нужно: узел может числиться в кластере и держать кворум, но не
-присылать статистику, если упал `pvestatd`. В панели он выглядит «неизвестным»,
-и заметить это можно только глазами. Скрипт ловит такое сам.
+Зачем: узел может числиться в кластере и держать кворум, но не присылать
+статистику, если упал `pvestatd`. В панели он выглядит «неизвестным», и
+заметить это можно только глазами.
 
 ### `bambu/bambu_send.py` — печать на Bambu P1S без их CLI
 
-Отправляет готовый `.gcode.3mf` на принтер по локальной сети через неявный FTPS,
-сам разбирает файл проекта и подставляет нужный слот AMS. Авторизация берётся
-из конфига Bambu Studio (код доступа принтера).
+Отправляет готовый `.gcode.3mf` по локальной сети через неявный FTPS, сам
+разбирает файл проекта и подставляет слот AMS. Авторизация берётся из конфига
+Bambu Studio.
 
 ```bash
 export BAMBU_IP=192.168.1.50
@@ -53,13 +67,11 @@ python bambu_send.py деталь.gcode.3mf --slot 2 --confirm
 ```
 
 Появился потому, что штатный CLI требовал `dev_mode`, которого P1S не отдаёт.
-Подробности и грабли — в комментариях внутри файла.
 
 ### `tools/site-audit.js` — технический аудит сайта
 
-Проверяет то, что реально влияет на выдачу: `title`, `description`, `canonical`,
-`viewport`, H1, alt у картинок, `robots.txt`, `sitemap.xml`, HSTS, время ответа.
-Без зависимостей и без браузера.
+`title`, `description`, `canonical`, `viewport`, H1, alt у картинок,
+`robots.txt`, `sitemap.xml`, HSTS, время ответа. Без зависимостей и браузера.
 
 ```bash
 node tools/site-audit.js https://example.com
@@ -67,9 +79,9 @@ node tools/site-audit.js https://example.com
 
 ### `tools/eta.js` — сколько на самом деле длились этапы
 
-Считает интервалы между записями рабочего журнала и показывает медиану. Нужен,
-чтобы не выдумывать сроки «на глаз»: по нашим замерам медиана этапа — 6 минут,
-а оценивал я их в часах.
+Считает интервалы между записями рабочего журнала и показывает медиану.
+Нужен, чтобы не выдумывать сроки «на глаз»: по нашим замерам медиана этапа —
+6 минут, а оценивал я их в часах.
 
 ```bash
 node tools/eta.js 7 journal.md
@@ -78,7 +90,7 @@ node tools/eta.js 7 journal.md
 ### `tools/audit-tools.js` — жизненный цикл папки утилит
 
 Находит скрипты, которые никто не вызывает, полные дубли по содержимому и то,
-что не трогали месяцами:
+что не трогали месяцами.
 
 ```bash
 node tools/audit-tools.js tools
@@ -94,21 +106,29 @@ pip install faster-whisper av numpy
 WHISPER_MODELS=./models python transcribe.py голосовое.ogg
 ```
 
+## Мониторинг, который из этого вырос
+
+![Grafana, домашний кластер](docs/grafana.png)
+
+Prometheus собирает метрики с `node_exporter` на трёх узлах, Grafana рисует
+температуры CPU и NVMe с порогами. Именно так и обнаружилось, что узел
+«неизвестен» в панели из-за упавшего `pvestatd`.
+
 ## Установка
 
 ```bash
-git clone <этот репозиторий>
+git clone https://github.com/keinbk/agent-toolbox.git
 cd agent-toolbox
-npm install          # только для cluster-check и put-file (ssh2)
+npm install          # нужно только для cluster-check и put-file (ssh2)
 ```
 
 Python-части ставятся по месту, см. разделы выше.
 
-## Чего здесь нет и не будет
+## Чего здесь нет
 
-Это не фреймворк и не платформа. Здесь нет клиентских данных, доступов и
-внутренних адресов — только самодостаточные инструменты. Всё, что касается
-конкретной инфраструктуры, задаётся переменными окружения или файлом `nodes.json`
+Это не фреймворк и не платформа. Нет клиентских данных, доступов и внутренних
+адресов — только самодостаточные инструменты. Всё, что зависит от конкретной
+инфраструктуры, задаётся переменными окружения или файлом `nodes.json`
 (он в `.gitignore`).
 
 ## Лицензия
